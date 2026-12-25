@@ -1,3 +1,4 @@
+
 name: Build SBC TRADER APK
 
 on:
@@ -21,7 +22,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Extrair projeto ZIP
+      - name: Extrair projeto
         run: |
           mkdir source
           ZIP_FILE=$(find . -maxdepth 1 -iname '*.zip' -type f | head -n 1)
@@ -40,7 +41,31 @@ jobs:
           fi
           echo "PROJECT_DIR=$(dirname "$GRADLE_FILE")" >> $GITHUB_ENV
 
-      - name: Compilar SBC TRADER
+      - name: Corrigir assinatura Debug
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+
+          path = os.path.join(os.environ["PROJECT_DIR"], "app", "build.gradle.kts")
+
+          with open(path, "r") as f:
+              content = f.read()
+
+          content = re.sub(
+              r'^[ \t]*signingConfig\s*=\s*signingConfigs\.(?:getByName\("debugConfig"\)|\["debugConfig"\])[^\n]*\n',
+              '',
+              content,
+              flags=re.MULTILINE
+          )
+
+          with open(path, "w") as f:
+              f.write(content)
+
+          print("Configuração de assinatura Debug corrigida.")
+          PY
+
+      - name: Compilar APK
         run: |
           cd "$PROJECT_DIR"
           chmod +x gradlew
@@ -52,4 +77,3 @@ jobs:
           name: SBC-TRADER-APK
           path: '**/build/outputs/apk/debug/*.apk'
           if-no-files-found: error
-          
